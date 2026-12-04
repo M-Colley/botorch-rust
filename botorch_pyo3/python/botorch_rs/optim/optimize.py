@@ -683,8 +683,13 @@ def optimize_acqf(
     user_acq_function = acq_function
     native_acqf = _as_native(acq_function, d)
     from botorch_rs.acquisition.acquisition import OneShotAcquisitionFunction
+    from botorch_rs.acquisition.objective import LearnedObjective
 
     one_shot = isinstance(native_acqf, OneShotAcquisitionFunction)
+    objective = getattr(native_acqf, "objective", None)
+    batched_learned_objective = isinstance(objective, LearnedObjective) and bool(
+        objective.pref_model.batch_shape
+    )
     fixed = _fixed_arg(fixed_features, d)
     ics = None
     if batch_initial_conditions is not None:
@@ -754,6 +759,8 @@ def optimize_acqf(
         and not kwargs.get("equality_constraints")
         and not kwargs.get("nonlinear_inequality_constraints")
         and not one_shot
+        # Native initialization reports missing preference-member dispatch.
+        and not batched_learned_objective
         and kwargs.get("sample_around_best") is None
         and not ic_gen_kwargs
     ):
