@@ -339,9 +339,11 @@ def gen_initial_conditions(
             values = torch.cat(
                 [acquisition(chunk) for chunk in samples.split(limit or count)], dim=0
             )
-            if values.shape != samples.shape[:-2]:
+            expected_shape = samples.shape[:-2]
+            if values.shape != expected_shape:
                 raise UnsupportedError(
-                    "Automatic initialization requires one scalar per raw and model batch."
+                    "Automatic initialization requires one scalar per raw and model batch. "
+                    f"Received acquisition output shape {tuple(values.shape)}, expected {tuple(expected_shape)}."
                 )
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always", BadInitialCandidatesWarning)
