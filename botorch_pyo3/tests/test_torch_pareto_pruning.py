@@ -52,6 +52,25 @@ def test_pareto_duplicate_batch_masks_match_source_without_host_transfers(
 
 @pytest.mark.parametrize("device", DEVICES)
 @pytest.mark.parametrize("loop", [False, True])
+@pytest.mark.parametrize(
+    ("dtype", "low", "high"),
+    [
+        (torch.uint8, 0, 1),
+        (torch.int64, torch.iinfo(torch.int64).min, 0),
+        (torch.bool, False, True),
+    ],
+)
+def test_pareto_minimize_integer_and_boolean_outcomes(monkeypatch, device, loop, dtype, low, high):
+    if loop:
+        monkeypatch.setattr(pareto, "MAX_BYTES", 0)
+    y = torch.tensor([[low, low], [high, high]], device=device, dtype=dtype)
+    torch.testing.assert_close(
+        pareto.is_non_dominated(y, maximize=False), reference_pareto(y, maximize=False)
+    )
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("loop", [False, True])
 def test_pareto_nan_rows_are_excluded_and_empty_fronts_keep_shape(monkeypatch, device, loop):
     if loop:
         monkeypatch.setattr(pareto, "MAX_BYTES", 0)

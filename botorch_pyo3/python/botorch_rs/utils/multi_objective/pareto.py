@@ -41,12 +41,12 @@ def is_non_dominated(Y: Any, maximize: bool = True, deduplicate: bool = True) ->
 
         if Y.ndim < 2:
             raise IndexError("tuple index out of range")
-        values = Y if maximize else -Y
-        valid = ~values.isnan().any(dim=-1)
-        n = values.shape[-2]
-        if n * n * values.shape[-1] * values.element_size() <= MAX_BYTES:
-            a, b = values.unsqueeze(-3), values.unsqueeze(-2)
-            dominates = (a >= b).all(-1) & (a > b).any(-1)
+        weakly_better, strictly_better = (torch.ge, torch.gt) if maximize else (torch.le, torch.lt)
+        valid = ~Y.isnan().any(dim=-1)
+        n = Y.shape[-2]
+        if n * n * Y.shape[-1] * Y.element_size() <= MAX_BYTES:
+            a, b = Y.unsqueeze(-3), Y.unsqueeze(-2)
+            dominates = weakly_better(a, b).all(-1) & strictly_better(a, b).any(-1)
             if deduplicate:
                 indices = torch.arange(n, device=Y.device)
                 earlier = indices.unsqueeze(-2) < indices.unsqueeze(-1)
@@ -55,10 +55,10 @@ def is_non_dominated(Y: Any, maximize: bool = True, deduplicate: bool = True) ->
         mask = valid.clone()
         positions = torch.arange(n, device=Y.device)
         for index in range(n):
-            point = values[..., index : index + 1, :]
-            dominates = (point >= values).all(-1) & (point > values).any(-1)
+            point = Y[..., index : index + 1, :]
+            dominates = weakly_better(point, Y).all(-1) & strictly_better(point, Y).any(-1)
             if deduplicate:
-                dominates = dominates | ((point == values).all(-1) & (positions > index))
+                dominates = dominates | ((point == Y).all(-1) & (positions > index))
             mask = mask & ~(dominates & mask[..., index : index + 1])
         return mask
     data, shape = to_flat(Y, "Y")
