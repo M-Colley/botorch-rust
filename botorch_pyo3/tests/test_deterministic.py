@@ -378,7 +378,7 @@ def test_callable_acquisition_pending_points_and_errors() -> None:
     def wrong_shape(X: Any) -> Any:
         return X.sum(-1)
 
-    with pytest.raises(RuntimeError, match="expected"):
+    with pytest.raises(UnsupportedError, match=r"output shape \(8, 2\), expected \(8,\)"):
         optimize_acqf(wrong_shape, bounds, q=2, num_restarts=2, raw_samples=8)
     with pytest.raises(UnsupportedError, match="set_X_pending"):
         optimize_acqf(
