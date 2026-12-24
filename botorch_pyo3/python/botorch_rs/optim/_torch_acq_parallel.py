@@ -103,13 +103,14 @@ def gen_parallel(
     ftol = settings.pop("ftol", None)
     if "gtol" in settings:
         settings["pgtol"] = settings.pop("gtol")
+    tolerances: dict[str, Any] = {} if ftol is None else {"ftol": ftol, "factr": None}
     xs, _, results = fmin_l_bfgs_b_batched(
         objective,
         x0,
         bounds=bounds,
         callback=callback,
         pass_batch_indices=True,
-        **({"ftol": ftol, "factr": None} if ftol is not None else {}),
+        **tolerances,
         **settings,
     )
     for result in results:
