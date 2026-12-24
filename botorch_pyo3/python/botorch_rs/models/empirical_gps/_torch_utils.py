@@ -102,12 +102,13 @@ class TensorInterpolation(nn.Module, LinearInterpolation1D):
         self.register_buffer("_source_y", y, persistent=False)
         knots, values = self._sorted_sources()
         interpolate(knots, values, x.new_empty(0), False, fill_value)
-        self.register_buffer("_x", knots.detach().clone())
-        self.register_buffer("_y", values.detach().clone())
-        # Capture the source's default logical fill dtype (which may differ
-        # from the data dtype), without transferring numerical data to CPU.
-        self.register_buffer("_bounds_error", torch.tensor(bounds_error, dtype=torch.bool))
-        self.register_buffer("_fill_value", torch.tensor(fill_value))
+        with torch.inference_mode(False):  # see ``_publish``
+            self.register_buffer("_x", knots.detach().clone())
+            self.register_buffer("_y", values.detach().clone())
+            # Capture the source's default logical fill dtype (which may differ
+            # from the data dtype), without transferring numerical data to CPU.
+            self.register_buffer("_bounds_error", torch.tensor(bounds_error, dtype=torch.bool))
+            self.register_buffer("_fill_value", torch.tensor(fill_value))
         self._record_versions()
 
     def _sorted_sources(self) -> tuple[Any, Any]:
@@ -124,6 +125,12 @@ class TensorInterpolation(nn.Module, LinearInterpolation1D):
         except RuntimeError:
             self._public_versions = None
 
+    def _publish(self, knots: Any, values: Any) -> None:
+        # Inference tensors cannot be updated in place by ``load_state_dict``.
+        with torch.inference_mode(False):
+            self._x, self._y = knots.detach().clone(), values.detach().clone()
+        self._record_versions()
+
     def _adopt_public_changes(self) -> None:
         try:
             versions = tuple((id(value), value._version) for value in (self._x, self._y))
@@ -139,8 +146,7 @@ class TensorInterpolation(nn.Module, LinearInterpolation1D):
         self._adopt_public_changes()
         knots, values = self._sorted_sources()
         result = interpolate(knots, values, x_new, bool(self._bounds_error), self._fill_value)
-        self._x, self._y = knots.detach().clone(), values.detach().clone()
-        self._record_versions()
+        self._publish(knots, values)
         return result
 
     __call__ = nn.Module.__call__
@@ -154,8 +160,7 @@ class TensorInterpolation(nn.Module, LinearInterpolation1D):
     def _save_to_state_dict(self, *args: Any, **kwargs: Any) -> None:
         self._adopt_public_changes()
         knots, values = self._sorted_sources()
-        self._x, self._y = knots.detach().clone(), values.detach().clone()
-        self._record_versions()
+        self._publish(knots, values)
         nn.Module._save_to_state_dict(self, *args, **kwargs)
 
     def _load_from_state_dict(self, *args: Any, **kwargs: Any) -> None:

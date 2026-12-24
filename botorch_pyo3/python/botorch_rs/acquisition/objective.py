@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
+from numbers import Integral
 from typing import Any
 
 from botorch_rs._arrays import as_float, from_flat, is_torch_tensor, kind_of, to_flat
@@ -152,8 +153,10 @@ class ExpectationPosteriorTransform(PosteriorTransform):
 
         from botorch_rs import _ops
 
-        if not isinstance(n_w, int) or isinstance(n_w, bool) or n_w <= 0:
+        count: Any = n_w  # typeshed does not register int as Integral
+        if not isinstance(count, Integral) or isinstance(count, bool) or n_w <= 0:
             raise ValueError("`n_w` must be a positive integer.")
+        n_w = int(n_w)
         if weights is None:
             weights = [[1.0] for _ in range(n_w)]
         values, shape = to_flat(weights, "weights")
