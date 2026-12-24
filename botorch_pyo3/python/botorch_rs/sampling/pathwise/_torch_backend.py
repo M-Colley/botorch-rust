@@ -132,7 +132,17 @@ class TorchGeneralizedLinearPath(TorchLinearPathModule):
         if self.is_ensemble and not self.ensemble_as_batch:
             x = x.unsqueeze(-3)
         features = self.feature_map(x, **kwargs)
-        out = (features @ self.weight.unsqueeze(-1)).squeeze(-1)
+        weight = self.weight
+        num_sample_dims = weight.ndim - features.ndim + 1
+        if num_sample_dims > 0:
+            # The features are shared by all samples. Treat the samples as columns of
+            # a single matrix multiplication, which avoids expanding the features to
+            # `sample_shape x batch_shape x q x num_features`.
+            sample_shape = weight.shape[:num_sample_dims]
+            weight = weight.flatten(end_dim=num_sample_dims - 1).movedim(0, -1)
+            out = (features @ weight).movedim(-1, 0).unflatten(0, sample_shape)
+        else:
+            out = (features @ weight.unsqueeze(-1)).squeeze(-1)
         return out if self.bias_module is None else out + self.bias_module(x)
 
 
