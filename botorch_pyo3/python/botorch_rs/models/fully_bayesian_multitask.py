@@ -973,9 +973,12 @@ class SaasFullyBayesianMultiTaskGP(MultiTaskGP):
         members' acquisition functions."""
         from botorch_rs.acquisition.monte_carlo import DEFAULT_MC_SAMPLES
         from botorch_rs.sampling.normal import SobolQMCNormalSampler
+        from botorch_rs.settings import default_sample_shape
 
         if sampler is None:
-            sampler = SobolQMCNormalSampler(sample_shape=(DEFAULT_MC_SAMPLES,))
+            sampler = SobolQMCNormalSampler(
+                sample_shape=default_sample_shape._resolve((DEFAULT_MC_SAMPLES,))
+            )
         return self._ensemble_members(), None, sampler
 
     def __repr__(self) -> str:

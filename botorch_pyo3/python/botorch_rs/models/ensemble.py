@@ -147,10 +147,11 @@ class EnsembleModel(Model):
         from botorch_rs.models.deterministic import GenericDeterministicModel
         from botorch_rs.sampling.index_sampler import IndexSampler
         from botorch_rs.sampling.normal import SobolQMCNormalSampler
+        from botorch_rs.settings import default_sample_shape
 
         dim, size = self._acquisition_dims()
         if sampler is None:
-            sampler = IndexSampler(sample_shape=(512,))
+            sampler = IndexSampler(sample_shape=default_sample_shape._resolve((512,)))
         if not isinstance(sampler, IndexSampler):
             raise UnsupportedError("The sampler of an EnsembleModel must be an IndexSampler.")
         weights = sampler._member_counts(size, self.ensemble_weights)

@@ -27,6 +27,7 @@ from botorch_rs.acquisition.multi_objective.objective import IdentityMCMultiOutp
 from botorch_rs.exceptions.errors import UnsupportedError
 from botorch_rs.exceptions.warnings import legacy_ei_numerics_warning
 from botorch_rs.sampling.normal import NormalMCSampler, SobolQMCNormalSampler
+from botorch_rs.settings import default_sample_shape
 
 if TYPE_CHECKING:
     from botorch_rs.acquisition._torch_root_cache import TensorRootCache
@@ -110,7 +111,9 @@ class TensorMultiObjectiveAcquisition(_TensorAcquisition):
         self.model = values["model"]
         self.posterior_transform = None
         self.objective = values["objective"] or IdentityMCMultiOutputObjective()
-        self.sampler = values["sampler"] or _default_sampler(self.model, (128,))
+        self.sampler = values["sampler"] or _default_sampler(
+            self.model, default_sample_shape._resolve((128,))
+        )
         self._constraints = self.constraints = values["constraints"]
         self.register_buffer("_eta", torch.as_tensor(values["eta"]))
         self.fat = self._fat = values["fat"]

@@ -90,6 +90,10 @@ def _validate_input_scaling(x: Pair, y: Pair, n: int) -> None:
     """BoTorch's ``validate_input_scaling`` warnings for the transformed
     training data (unit cube inputs, standardized outcomes of every output
     and batch element; ``y`` holds the targets of every element, ``n`` each)."""
+    from botorch_rs.settings import validate_input_scaling
+
+    if validate_input_scaling.off():
+        return
     atol = 1e-2
     if any(v < -atol or v > 1 + atol for v in x[0]):
         warnings.warn(

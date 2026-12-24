@@ -19,6 +19,12 @@ samples its components and concatenates outputs, including lists containing
 index samplers. Native `ModelListGP.fantasize` explicitly requires normal
 samplers for its Gaussian members.
 
+`settings.default_sample_shape` replaces the class-specific sample shape (512,
+or 128 for multi-objective) of the sampler that acquisition functions
+construct when no `sampler` is passed. It is read at construction. The pinned
+BoTorch revision does not have this setting; it is proposed for
+[BoTorch #2482](https://github.com/meta-pytorch/botorch/issues/2482).
+
 Native MC and multi-objective acquisition constructors currently initialize
 their backend samplers eagerly. Their `get_posterior_samples` method uses
 that configured sampler. In particular, calling it on a `PosteriorList` with
