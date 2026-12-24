@@ -22,6 +22,7 @@ from botorch_rs.models._torch_backend_modules import (
     build_outcome_transform,
     module_log_prior,
 )
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.higher_order_gp import FlattenedStandardize, HigherOrderGP
 from botorch_rs.models.transforms.outcome import Standardize
 from botorch_rs.posteriors._torch_backend import TorchGPyTorchPosterior
@@ -145,6 +146,7 @@ class TorchHigherOrderPosterior(HigherOrderGPPosterior):
 
 class TorchHigherOrderGP(nn.Module, HigherOrderGP):
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _supports_cache_root = False
     _train_X: Any
     _train_Y: Any

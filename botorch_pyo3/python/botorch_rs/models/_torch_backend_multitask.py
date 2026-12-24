@@ -26,6 +26,7 @@ from botorch_rs.models._torch_backend_modules import (
     build_outcome_transform,
     module_log_prior,
 )
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.multitask import MultiTaskGP, _is_default
 from botorch_rs.posteriors._torch_backend import TorchGPyTorchPosterior
 from botorch_rs.utils.types import DEFAULT
@@ -191,6 +192,7 @@ class TorchMultiTaskGP(nn.Module, MultiTaskGP):
     """
 
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _supports_batched_models = False
     _supports_cache_root = False
     _train_X: Any
