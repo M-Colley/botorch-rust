@@ -9,6 +9,7 @@ import torch
 
 from botorch_rs import _botorch_rs as _rs
 from botorch_rs.exceptions.errors import UnsupportedError
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.gp_regression import SingleTaskGP
 from botorch_rs.posteriors._torch_backend import TorchGPyTorchPosterior, independent_covariance
 from botorch_rs.utils.types import DEFAULT
@@ -31,6 +32,7 @@ class TorchSingleTaskGP(torch.nn.Module, SingleTaskGP):
     """
 
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _train_X: Any
     _train_Y: Any
     _train_Yvar: Any
