@@ -420,13 +420,17 @@ def _log_ei(u: Tensor) -> Tensor:
     # continued fraction gives D(t)=1/(sqrt(pi)*erfcx(t))-t without that
     # subtraction. Since EI/phi = D/(t+D), both the value and every derivative
     # can be evaluated from this rational recurrence with no custom adjoint.
+    result = torch.where(u > -1, upper, lower)
+    in_tail = u < -4 * math.sqrt(2)
+    if not bool(in_tail.any()):
+        return result
     tail_u = u.clamp_max(-4 * math.sqrt(2))
     t = -tail_u / math.sqrt(2)
     gap = torch.zeros_like(t)
     for index in range(40, 0, -1):
         gap = (index / 2) / (t + gap)
     tail = -0.5 * tail_u.square() - 0.5 * _LOG_2PI + gap.log() - (t + gap).log()
-    return torch.where(u < -4 * math.sqrt(2), tail, torch.where(u > -1, upper, lower))
+    return torch.where(in_tail, tail, result)
 
 
 def _log_softplus(value: Tensor, tau: Tensor, fat: bool) -> Tensor:
@@ -656,7 +660,14 @@ class _TensorAcquisition(nn.Module):
         if name == "UpperConfidenceBound":
             beta = _as_tensor(self.beta, mean).unsqueeze(-1)
             return (sign * mean + beta.sqrt() * sigma).squeeze(-1)
-        best = _as_tensor(self.best_f, mean).unsqueeze(-1)
+        best = _as_tensor(self.best_f, mean)
+        # ``best_f`` may already have the output dimension.
+        has_output = best.ndim > 0 and (
+            best.shape == mean.shape[-best.ndim :]
+            or (best.ndim == mean.ndim and best.shape[-1] == 1)
+        )
+        if not has_output:
+            best = best.unsqueeze(-1)
         u = sign * (mean - best) / sigma
         if name == "ProbabilityOfImprovement":
             return torch.special.ndtr(u).squeeze(-1)

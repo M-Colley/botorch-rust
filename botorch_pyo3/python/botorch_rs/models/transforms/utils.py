@@ -191,9 +191,10 @@ def nanstd(X: Any, dim: int, keepdim: bool = False) -> Any:
         centered = torch.where(valid, safe - mean, 0)
         variance = centered.square().sum(dim=dim, keepdim=True) / (count - 1).clamp_min(1)
         # The constant slice selects the zero subgradient of the standard
-        # deviation norm. Do not differentiate sqrt at zero or arithmetic NaNs.
-        positive = variance > 0
-        std = torch.where(positive, torch.where(positive, variance, 1).sqrt(), 0)
+        # deviation norm. Do not differentiate sqrt at zero. Non-finite variances
+        # are propagated.
+        zero = variance == 0
+        std = torch.where(zero, 0, torch.where(zero, 1, variance).sqrt())
         result = torch.where(count > 1, std, std.new_full((), float("nan")))
         return result if keepdim else result.squeeze(dim)
     data, shape = to_flat(X, "X")
