@@ -648,7 +648,7 @@ class ApproximateGPyTorchModel(GPyTorchModel):
         """
         kwargs.pop("backend", None)
         if model is None:
-            options = dict(kwargs, num_outputs=num_outputs)
+            options: dict[str, Any] = dict(kwargs, num_outputs=num_outputs)
             model = _SingleTaskVariationalGP(*args, **options)
         elif not isinstance(model, _SingleTaskVariationalGP):
             raise UnsupportedError(
