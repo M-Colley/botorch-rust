@@ -208,7 +208,7 @@ default model: not specific to this phase).
 | `botorch.models.kernels.DownsamplingKernel` | `botorch_rs.models.kernels.DownsamplingKernel` | `diag=True` deviates for several inputs (bug below) |
 | `botorch.models.kernels.ExponentialDecayKernel` | `botorch_rs.models.kernels.ExponentialDecayKernel` | |
 | `botorch.models.kernels.InfiniteWidthBNNKernel` | `botorch_rs.models.kernels.InfiniteWidthBNNKernel` | |
-| `botorch.models.kernels.LinearTruncatedFidelityKernel` | `botorch_rs.models.kernels.LinearTruncatedFidelityKernel` | one or two fidelity dimensions, `nu` |
+| `botorch.models.kernels.LinearTruncatedFidelityKernel` | `botorch_rs.models.kernels.LinearTruncatedFidelityKernel` | one or two fidelity dimensions, `nu`; differs from the pinned BoTorch for fractional powers, see [below](#positive-semi-definite-fidelity-kernel) |
 | `botorch.models.kernels.OrthogonalAdditiveKernel`, `leggauss` | `botorch_rs.models.kernels.OrthogonalAdditiveKernel`, `...orthogonal_additive_kernel.leggauss` | first and second order, `check_hypercube`, shared or per-dimension lengthscales |
 | `botorch.models.kernels.PositiveIndexKernel` | `botorch_rs.models.kernels.PositiveIndexKernel` | `task_prior` on the correlations |
 | `gpytorch.priors.NormalPrior`, `UniformPrior`, `HalfCauchyPrior`, `HalfNormalPrior` | `botorch_rs.priors.*` | parameters in torch's default dtype, like GPyTorch |
@@ -427,3 +427,19 @@ Already fixed in the fork (earlier PRs): `ExponentialDecayKernel`'s
 `power_constraint`, `InfiniteWidthBNNKernel`'s diagonal, the dtype of
 `OrthogonalAdditiveKernel`'s quadrature, `posterior(output_indices=...)` of
 multi-output models.
+
+## Positive semi-definite fidelity kernel
+
+Experimental. BoTorch's `LinearTruncatedFidelityKernel` uses the factor
+`(1 + t)^p`, which is only a positive semi-definite kernel if `p` is an integer
+(meta-pytorch/botorch#2402). `p` is a trained parameter, so that the covariance
+can become indefinite. botorch_rs interpolates linearly in `p` between the two
+adjacent integer orders:
+
+`(1 + t)^l * (1 + (p - l) * t)` with `l = floor(p)`
+
+The values are unchanged for integer `p`. For fractional `p`, they differ from
+the pinned BoTorch revision, and fitted multi-fidelity models change. The
+derivative with respect to `p` is discontinuous at integers. The parity tests
+and the fixtures apply the same change to BoTorch
+(`botorch_pyo3/tests/psd_fidelity_reference.py`).

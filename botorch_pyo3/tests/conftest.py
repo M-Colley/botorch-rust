@@ -8,11 +8,21 @@ printed at the end of the session (per section, with the tolerances).
 
 from __future__ import annotations
 
+import importlib.util
 from typing import Any
 
 import pytest
 
 from helpers import KINDS, ParityLog
+
+
+@pytest.fixture(scope="session", autouse=True)
+def psd_fidelity_kernel() -> None:
+    """Compare with the positive semi-definite fidelity kernel (see the module)."""
+    if importlib.util.find_spec("botorch") is not None:
+        import psd_fidelity_reference
+
+        psd_fidelity_reference.apply()
 
 
 @pytest.fixture(params=KINDS)
