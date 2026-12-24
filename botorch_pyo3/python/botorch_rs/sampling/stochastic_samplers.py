@@ -29,6 +29,7 @@ from botorch_rs.sampling.normal import (
     _sample_shape,
     _sampler_seed,
 )
+from botorch_rs.settings import default_sample_shape
 
 
 class ForkedRNGSampler(MCSampler):
@@ -263,12 +264,13 @@ def mc_sampler_arg(
 ) -> NormalMCSampler | StochasticSampler | ForkedRNGSampler:
     """The sampler of a Monte-Carlo acquisition function on the model handle
     ``rs_model``: a botorch_rs ``SobolQMCNormalSampler`` (default: one with
-    ``default_shape`` samples) or ``IIDNormalSampler`` (BoTorch's
+    ``default_shape`` samples, unless ``settings.default_sample_shape`` is
+    set) or ``IIDNormalSampler`` (BoTorch's
     ``IIDNormalSampler`` is converted: same draws), or a
     ``StochasticSampler`` / ``ForkedRNGSampler`` (of botorch_rs or BoTorch)
     for a deterministic model."""
     if sampler is None:
-        return SobolQMCNormalSampler(sample_shape=default_shape)
+        return SobolQMCNormalSampler(sample_shape=default_sample_shape._resolve(default_shape))
     _require_native_sampler(sampler)
     if isinstance(sampler, NormalMCSampler):
         return _native_normals(sampler)

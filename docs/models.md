@@ -37,6 +37,14 @@ describe the native CPU route; Tensor configurations have separate family notes.
 | `gpytorch.constraints.LogTransformedInterval`, `botorch.utils.constraints.LogTransformedInterval` / `NonTransformedInterval` | `botorch_rs.utils.constraints.*`, `botorch_rs.constraints` | raw = `log(value)`, raw bounds `(log lb, log ub)`, float32 bounds and initial raw value as in BoTorch |
 | `gpytorch.means.ConstantMean(constant_prior, constant_constraint)` | `botorch_rs.means.ConstantMean` | priors on the constant (MLL term, gradient, prior sampling); non-enforced constraints only |
 
+`SingleTaskMultiFidelityGP` raises an `InputDataWarning` if a fidelity is
+outside of `[0, 1]` after the input transform.
+`LinearTruncatedFidelityKernel` clamps such fidelities, and
+`DownsamplingKernel` returns NaN for fidelities greater than 1. An iteration
+fidelity with `linear_truncated=False` is exempt. The pinned BoTorch revision
+does not warn; the warning is proposed for
+[BoTorch #2402](https://github.com/meta-pytorch/botorch/issues/2402).
+
 <a id="what-remains-unported-in-this-area"></a>
 
 ## Native CPU configuration limits

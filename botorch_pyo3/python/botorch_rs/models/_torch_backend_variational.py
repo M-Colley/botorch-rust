@@ -27,6 +27,7 @@ from botorch_rs.models._torch_backend_modules import (
     build_outcome_transform,
     module_log_prior,
 )
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.approximate_gp import SingleTaskVariationalGP
 from botorch_rs.posteriors._torch_backend import TorchGPyTorchPosterior, independent_covariance
 from botorch_rs.variational import (
@@ -577,6 +578,7 @@ class _TorchVariationalOutput:
 
 class TorchSingleTaskVariationalGP(nn.Module, SingleTaskVariationalGP):
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _uses_caller_strategy = False
     _train_X: Tensor
     _train_Y: Tensor | None

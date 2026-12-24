@@ -23,6 +23,7 @@ from botorch_rs.models._torch_backend_modules import (
     build_outcome_transform,
     module_log_prior,
 )
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.latent_kronecker_gp import LatentKroneckerGP
 from botorch_rs.posteriors._torch_backend import TorchGPyTorchPosterior
 from botorch_rs.posteriors.latent_kronecker import LatentKroneckerGPPosterior
@@ -130,6 +131,7 @@ class TorchLatentKroneckerPosterior(TorchGPyTorchPosterior, LatentKroneckerGPPos
 
 class TorchLatentKroneckerGP(nn.Module, LatentKroneckerGP):
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _supports_cache_root = False
     _train_X: Any
     _train_T: Any
@@ -257,16 +259,6 @@ class TorchLatentKroneckerGP(nn.Module, LatentKroneckerGP):
         if not bool(masks[0].any()):
             raise ValueError("At least one finite observation is required.")
         return masks[0].clone()
-
-    def _load_from_state_dict(
-        self, state_dict: Any, prefix: str, *args: Any, **kwargs: Any
-    ) -> None:
-        # Keep caller time tensors live during ordinary inference and
-        # optimization. Expanded shared grids need writable storage only when
-        # an explicit state load copies values into the registered buffer.
-        if prefix + "_train_T" in state_dict and not self._train_T.is_contiguous():
-            self._train_T = self._train_T.clone()
-        nn.Module._load_from_state_dict(self, state_dict, prefix, *args, **kwargs)
 
     @property
     def num_outputs(self) -> int:

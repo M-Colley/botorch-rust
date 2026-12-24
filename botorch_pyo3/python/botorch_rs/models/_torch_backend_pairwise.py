@@ -19,6 +19,7 @@ from botorch_rs.models._torch_backend_modules import (
     build_mean,
     module_log_prior,
 )
+from botorch_rs.models._torch_state import load_owned_state
 from botorch_rs.models.likelihoods.pairwise import (
     PairwiseLikelihood,
     PairwiseLogitLikelihood,
@@ -199,6 +200,7 @@ class TorchPairwiseGP(nn.Module, PairwiseGP):
     """Preference GP with on-device Laplace inference and full mode autograd."""
 
     _tensor_backend = "torch"
+    _load_from_state_dict: Any = load_owned_state
     _num_outputs = 1
     dim: int | None = None
     n: int = 0
