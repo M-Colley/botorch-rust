@@ -301,8 +301,18 @@ def test_registry_matches_botorch() -> None:
     # Every constructor of BoTorch's registry is registered (BALD with
     # phase 10a, the preference constructors with phase 10b).
     assert names_bt - names_rs == set()
-    assert names_rs <= names_bt
+    # Constructors proposed in meta-pytorch/botorch#1763.
+    extensions = {
+        "qLowerBoundMaxValueEntropy",
+        "qPredictiveEntropySearch",
+        "qMultiObjectivePredictiveEntropySearch",
+        "qLowerBoundMultiObjectiveMaxValueEntropySearch",
+        "qLowerBoundMultiObjectiveJointEntropySearch",
+    }
+    assert names_rs - names_bt == extensions
     for cls in ric.ACQF_INPUT_CONSTRUCTOR_REGISTRY:
+        if cls.__name__ in extensions:
+            continue
         fb = bic.ACQF_INPUT_CONSTRUCTOR_REGISTRY[_bt_cls(cls.__name__)]
         fr = ric.ACQF_INPUT_CONSTRUCTOR_REGISTRY[cls]
         # The same constructor (by the name of the wrapped function).
