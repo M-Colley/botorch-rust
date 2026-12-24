@@ -333,6 +333,45 @@ def test_hierarchical_gate_vjp_matches_torch_autograd() -> None:
         assert torch.allclose(actual_grad, expected_grad, atol=1e-12, rtol=1e-12)
 
 
+@pytest.mark.parametrize("sharpness", [0.0, 15.0])
+def test_hierarchical_gate_descendants_of_inactive_feature(kind: str, sharpness: float) -> None:
+    # The anchor of feature 1 lies above the threshold of feature 2. Feature 2
+    # and its child 3 are inactive nevertheless, because feature 0 is.
+    tf = HierarchicalGateTransform(
+        d=4,
+        gates={3: 2, 2: 1, 1: 0},
+        neutral_values={1: 0.5, 2: 0.2, 3: 0.7},
+        sharpness=sharpness,
+    )
+    X = as_kind([[0.0, 0.9, 0.3, 0.1], [0.0, 0.4, 0.8, 0.9], [1.0, 1.0, 1.0, 0.9]], kind)
+    out = tf(X)
+    check_kind(out, kind)
+    expected = [[0.0, 0.5, 0.2, 0.7], [0.0, 0.5, 0.2, 0.7], [1.0, 1.0, 1.0, 0.9]]
+    assert_close(out, expected, rtol=1e-6, atol=1e-6)
+
+
+@pytest.mark.parametrize("sharpness", [0.0, 15.0])
+def test_hierarchical_gate_vjp_nested_and_shared_parents(sharpness: float) -> None:
+    torch = pytest.importorskip("torch")
+    tf = HierarchicalGateTransform(
+        d=5,
+        gates={1: 0, 2: 1, 3: 2, 4: 1},
+        thresholds=0.1,
+        neutral_values={1: 0.5, 2: 0.2, 3: 0.7, 4: 0.9},
+        sharpness=sharpness,
+    )
+    generator = torch.Generator().manual_seed(0)
+    X = torch.rand(20, 5, dtype=torch.double, generator=generator)
+    X[0, 0] = 0.05
+    adjoint = torch.randn(20, 5, dtype=torch.double, generator=generator)
+    (expected,) = torch.autograd.grad(tf(X.requires_grad_()), X, grad_outputs=adjoint)
+    actual = _gates_vjp_flat(
+        X.detach().flatten().tolist(), 20, 5, adjoint.flatten().tolist(), tf._ordered_gates
+    )
+    actual = torch.tensor(actual, dtype=torch.double).view(20, 5)
+    assert torch.allclose(actual, expected, atol=1e-12, rtol=1e-12)
+
+
 def test_parallel_lbfgsb_recovers_from_nonfinite_trial_and_flags_bad_x0() -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("scipy")

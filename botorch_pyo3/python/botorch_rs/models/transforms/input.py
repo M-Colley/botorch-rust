@@ -2494,8 +2494,13 @@ def _apply_gates_flat(
     out = [float(v) for v in data]
     for r in range(n_rows):
         base = r * d
+        weights: dict[int, float] = {}
         for child_idx, parent_idx, tau, c0, kappa in ordered_gates:
             w, _ = _gate_weight_and_deriv(out[base + parent_idx], tau, kappa)
+            # The weight of the parent makes all descendants of an inactive
+            # feature inactive.
+            w *= weights.get(parent_idx, 1.0)
+            weights[child_idx] = w
             u_child = out[base + child_idx]
             out[base + child_idx] = c0 + w * (u_child - c0)
     return out
@@ -2512,17 +2517,23 @@ def _gates_vjp_flat(
     for r in range(n_rows):
         base = r * d
         row = [float(data[base + j]) for j in range(d)]
+        weights: dict[int, float] = {}
         tape: list[tuple[int, int, float, float, float, float]] = []
         for child_idx, parent_idx, tau, c0, kappa in ordered_gates:
             w, dw = _gate_weight_and_deriv(row[parent_idx], tau, kappa)
             u_child = row[child_idx]
             tape.append((child_idx, parent_idx, u_child, c0, w, dw))
-            row[child_idx] = c0 + w * (u_child - c0)
+            weights[child_idx] = w * weights.get(parent_idx, 1.0)
+            row[child_idx] = c0 + weights[child_idx] * (u_child - c0)
         bar = [float(adjoint[base + j]) for j in range(d)]
+        weights_bar = dict.fromkeys(weights, 0.0)
         for child_idx, parent_idx, u_child, c0, w, dw in reversed(tape):
             bar_c = bar[child_idx]
-            bar[child_idx] = bar_c * w
-            bar[parent_idx] += bar_c * (u_child - c0) * dw
+            bar[child_idx] = bar_c * weights[child_idx]
+            weight_bar = weights_bar[child_idx] + bar_c * (u_child - c0)
+            bar[parent_idx] += weight_bar * dw * weights.get(parent_idx, 1.0)
+            if parent_idx in weights:
+                weights_bar[parent_idx] += weight_bar * w
         for j in range(d):
             grad[base + j] = bar[j]
     return grad
@@ -2566,7 +2577,9 @@ class HierarchicalGateTransform(InputTransform):
 
     Multi-level hierarchies (e.g. ``0 -> 1 -> 2``) are validated as a directed
     acyclic graph (DAG) at initialization and applied in topological
-    parent-before-child order across nested Python lists, NumPy arrays, and
+    parent-before-child order. The weight of a child is multiplied by the
+    weight of its parent, so all descendants of an inactive feature are
+    inactive. This holds across nested Python lists, NumPy arrays, and
     PyTorch tensors.
     """
 
@@ -2674,6 +2687,7 @@ class HierarchicalGateTransform(InputTransform):
                     f"`X` must have {self.d} features in its last dimension, got {X.shape[-1]}."
                 )
             cols = [X[..., j] for j in range(self.d)]
+            weights: dict[int, Any] = {}
             for child_idx, parent_idx, tau, c0, kappa in self._ordered_gates:
                 u_parent = cols[parent_idx].clamp(0.0, 1.0)
                 u_child = cols[child_idx]
@@ -2687,6 +2701,9 @@ class HierarchicalGateTransform(InputTransform):
                 else:
                     denom = max(1.0 - tau, 1e-12)
                     weight = ((u_parent - tau) / denom).clamp(0.0, 1.0)
+                if parent_idx in weights:
+                    weight = weight * weights[parent_idx]
+                weights[child_idx] = weight
                 cols[child_idx] = c0 + weight * (u_child - c0)
             return torch.stack(cols, dim=-1)
 

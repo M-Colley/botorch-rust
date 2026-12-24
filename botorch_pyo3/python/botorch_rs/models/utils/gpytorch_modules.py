@@ -28,6 +28,7 @@ def get_covar_module_with_dim_scaled_prior(
     batch_shape: Any = None,
     use_rbf_kernel: bool = True,
     active_dims: Any = None,
+    *,
     nu: float = 2.5,
     ard: bool = True,
 ) -> Kernel:
