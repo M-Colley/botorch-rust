@@ -225,7 +225,7 @@ def acquisition_list(arguments: Mapping[str, Any]) -> tuple[Tensor, Any]:
         for i, acquisition in enumerate(acquisitions):
             if points:
                 acquisition.set_X_pending(_join_pending(originals[i], points))
-            kwargs = dict(args, acq_function=acquisition, q=1)
+            kwargs: dict[str, Any] = dict(args, acq_function=acquisition, q=1)
             fixed_list = kwargs.pop("fixed_features_list")
             if fixed_list:
                 kwargs.pop("fixed_features")
@@ -272,7 +272,7 @@ def cyclic(arguments: Mapping[str, Any]) -> tuple[Tensor, Any]:
                 for i in range(q):
                     others = torch.cat((candidates[..., :i, :], candidates[..., i + 1 :, :]), -2)
                     acquisition.set_X_pending(_join_pending(original, [others]))
-                    part = dict(
+                    part: dict[str, Any] = dict(
                         args,
                         q=1,
                         batch_initial_conditions=candidates[..., i : i + 1, :].unsqueeze(0),

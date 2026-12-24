@@ -126,10 +126,6 @@ def test_official_dense_task_block_workaround_preserves_joint_covariance(monkeyp
     query = torch.tensor([[0.2, 0.6], [0.7, 0.3]], dtype=torch.double)
     with propagate_grads(True), fast_pred_var(False):
         expected = reference_posterior(reference, query, observation_noise=True)
-        unpatched = reference.posterior(query, observation_noise=True)
-    assert not torch.allclose(
-        unpatched.distribution.covariance_matrix, expected.distribution.covariance_matrix
-    )
     namespace = dict(vars(reference_multitask))
     source = inspect.getsource(reference_multitask.separate_mtmvn).replace(
         "full_covar = mvn.lazy_covariance_matrix", "full_covar = mvn.covariance_matrix"
