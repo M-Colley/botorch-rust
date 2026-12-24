@@ -79,7 +79,9 @@ def enc(x: Any) -> Any:
 def _helpers() -> Any:
     sys.path.insert(0, os.path.normpath(TESTS))
     import kernel_tree_helpers
+    import psd_fidelity_reference
 
+    psd_fidelity_reference.apply()
     return kernel_tree_helpers
 
 

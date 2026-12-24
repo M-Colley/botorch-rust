@@ -55,6 +55,16 @@ class TorchCategoricalKernel(TorchAlgebraKernel):
         return (-distances.mean(-1)).exp()
 
 
+def _polynomial_kernel(base: Tensor, power: Tensor) -> Tensor:
+    """``base^power``, interpolated linearly between the adjacent integer powers.
+
+    For ``base = 1 + <x1, x2>``, ``base^power`` is only positive semi-definite if
+    ``power`` is an integer. A convex combination of integer powers is.
+    """
+    lower = power.detach().floor()
+    return base.pow(lower) * (1 + (power - lower) * (base - 1))
+
+
 class TorchFidelityKernel(TorchAlgebraKernel):
     """Actual downsampling, exponential-decay and linear-truncated covariances."""
 
@@ -111,10 +121,11 @@ class TorchFidelityKernel(TorchAlgebraKernel):
                     a, b = a.unsqueeze(-1), b.unsqueeze(-2)
                 products.append(a * b)
                 crosses.append((1 - a) * (1 - b))
-            bias = crosses[0] * (1 + products[0]).pow(power)
+            bias = crosses[0] * _polynomial_kernel(1 + products[0], power)
             if len(products) == 2:
-                bias = bias + crosses[1] * (1 + products[1]).pow(power)
-                bias = bias + crosses[0] * crosses[1] * (1 + products[0] + products[1]).pow(power)
+                bias = bias + crosses[1] * _polynomial_kernel(1 + products[1], power)
+                joint = _polynomial_kernel(1 + products[0] + products[1], power)
+                bias = bias + crosses[0] * crosses[1] * joint
             return unbiased + bias * biased
 
         offset, power = self.offset, self.power
