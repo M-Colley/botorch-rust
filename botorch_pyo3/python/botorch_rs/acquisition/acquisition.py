@@ -23,6 +23,7 @@ from botorch_rs.exceptions.errors import BotorchTensorDimensionError, Unsupporte
 from botorch_rs.models.gp_regression import SingleTaskGP
 from botorch_rs.models.model_list_gp_regression import ModelListGP
 from botorch_rs.models.multitask import KroneckerMultiTaskGP, MultiTaskGP
+from botorch_rs.settings import default_sample_shape
 
 
 def check_unsupported(**kwargs: Any) -> None:
@@ -297,13 +298,15 @@ class MCSamplerMixin:
     """Sampler functionality shared by Monte Carlo acquisition functions.
 
     A missing sampler is selected lazily from the posterior type by
-    ``get_sampler``, and reused on subsequent calls.
+    ``get_sampler``, and reused on subsequent calls. Its sample shape can be
+    set with ``settings.default_sample_shape``.
     """
 
-    _default_sample_shape = (512,)
+    _default_sample_shape: tuple[int, ...] = (512,)
 
     def __init__(self, sampler: Any = None) -> None:
         self.sampler = sampler
+        self._default_sample_shape = default_sample_shape._resolve(self._default_sample_shape)
 
     def get_posterior_samples(self, posterior: Any) -> Any:
         """Draw posterior samples with the configured or lazily chosen sampler."""

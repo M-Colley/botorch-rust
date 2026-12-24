@@ -16,6 +16,7 @@ from botorch_rs.acquisition.bayesian_active_learning import (
     NEGATIVE_INFOGAIN_WARNING,
 )
 from botorch_rs.exceptions.errors import UnsupportedError
+from botorch_rs.settings import default_sample_shape
 from botorch_rs.utils.transforms import is_fully_bayesian
 
 
@@ -39,7 +40,7 @@ class TensorBayesianActiveLearningByDisagreement(_TensorAcquisition):
         self.posterior_transform = values["posterior_transform"]
         self.sampler = values["sampler"]
         if self.sampler is None:
-            self.sampler = SobolQMCNormalSampler((512,))
+            self.sampler = SobolQMCNormalSampler(default_sample_shape._resolve((512,)))
         self.set_X_pending(values["X_pending"])
 
     def forward(self, X: Tensor) -> Tensor:

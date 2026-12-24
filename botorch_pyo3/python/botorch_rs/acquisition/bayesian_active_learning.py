@@ -23,6 +23,7 @@ from botorch_rs import _botorch_rs as _rs
 from botorch_rs._arrays import kind_of, to_flat
 from botorch_rs.acquisition.acquisition import AcquisitionFunction, MCSamplerMixin, pending_arg
 from botorch_rs.exceptions.errors import UnsupportedError
+from botorch_rs.settings import default_sample_shape
 from botorch_rs.utils.transforms import is_fully_bayesian
 
 FULLY_BAYESIAN_ERROR_MSG = (
@@ -99,7 +100,7 @@ class qBayesianActiveLearningByDisagreement(FullyBayesianAcquisitionFunction, MC
             )
         members = members_of()
         if sampler is None:
-            sampler = SobolQMCNormalSampler(sample_shape=(512,))
+            sampler = SobolQMCNormalSampler(sample_shape=default_sample_shape._resolve((512,)))
         if not isinstance(sampler, (IIDNormalSampler, SobolQMCNormalSampler)):
             raise UnsupportedError(
                 "`sampler` must be a botorch_rs SobolQMCNormalSampler or IIDNormalSampler."

@@ -13,6 +13,7 @@ from botorch_rs.acquisition._torch_backend_acquisition import (
     _TensorAcquisition,
 )
 from botorch_rs.exceptions.errors import UnsupportedError
+from botorch_rs.settings import default_sample_shape
 
 
 class TensorActiveLearning(_TensorAcquisition):
@@ -31,6 +32,7 @@ class TensorActiveLearning(_TensorAcquisition):
         values = dict(bound.arguments)
         values.pop("self")
         name = self._public_class.__name__
+        self._default_sample_shape = torch.Size(default_sample_shape._resolve((512,)))
         if name == "qLogProbabilityOfFeasibility":
             if values["constraints"] is None:
                 raise TypeError("qLogProbabilityOfFeasibility requires `constraints`.")
@@ -70,7 +72,7 @@ class TensorActiveLearning(_TensorAcquisition):
 
     @property
     def sample_shape(self) -> Any:
-        return torch.Size([512]) if self.sampler is None else self.sampler.sample_shape
+        return self._default_sample_shape if self.sampler is None else self.sampler.sample_shape
 
     def get_posterior_samples(self, posterior: Any) -> Tensor:
         if self.sampler is None:

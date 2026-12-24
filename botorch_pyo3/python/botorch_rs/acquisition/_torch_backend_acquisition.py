@@ -19,6 +19,7 @@ from torch import Tensor, nn
 from botorch_rs._torch_math import log_ndtr
 from botorch_rs.exceptions.errors import UnsupportedError
 from botorch_rs.exceptions.warnings import BotorchWarning, legacy_ei_numerics_warning
+from botorch_rs.settings import default_sample_shape
 from botorch_rs.utils.transforms import is_ensemble
 
 
@@ -561,7 +562,7 @@ class _TensorAcquisition(nn.Module):
         self.objective = IdentityMCObjective() if objective is None else objective
         self.sampler = values.get("sampler")
         if self.sampler is None:
-            self.sampler = _default_sampler(self.model, (512,))
+            self.sampler = _default_sampler(self.model, default_sample_shape._resolve((512,)))
         self._sample_reduction_fn = values.get("sample_reduction")
         self._q_reduction_fn = values.get("q_reduction")
         if self._log and name not in _BASE_FAMILIES:
