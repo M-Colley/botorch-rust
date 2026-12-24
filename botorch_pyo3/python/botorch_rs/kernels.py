@@ -557,7 +557,7 @@ class Kernel(GPModule):
             )
         if 0 in out_batch:
             node.validate(a[1][-1])
-            tail = (a[1][-2],) if diag else (a[1][-2], (b or a)[1][-2])
+            tail: tuple[int, ...] = (a[1][-2],) if diag else (a[1][-2], (b or a)[1][-2])
             if last_dim_is_batch:
                 tail = (node.feature_batch_size(a[1][-1]), *tail)
             return from_flat([], (*out_batch, *tail), kind)
