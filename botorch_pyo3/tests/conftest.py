@@ -11,7 +11,6 @@ from __future__ import annotations
 import importlib.util
 from typing import Any
 
-import psd_fidelity_reference
 import pytest
 
 from helpers import KINDS, ParityLog
@@ -21,6 +20,8 @@ from helpers import KINDS, ParityLog
 def psd_fidelity_kernel() -> None:
     """Compare with the positive semi-definite fidelity kernel (see the module)."""
     if importlib.util.find_spec("botorch") is not None:
+        import psd_fidelity_reference
+
         psd_fidelity_reference.apply()
 
 
