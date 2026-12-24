@@ -23,6 +23,7 @@ from botorch_rs.models._torch_backend_modules import (
 )
 from botorch_rs.models.gp_regression_fidelity import (
     SingleTaskMultiFidelityGP,
+    _check_fidelity_range,
     _setup_multifidelity_covar_module,
 )
 from botorch_rs.models.gp_regression_mixed import MixedSingleTaskGP
@@ -345,6 +346,12 @@ class TorchSingleTaskMultiFidelityGP(TorchSingleTaskGP, SingleTaskMultiFidelityG
             mean_module=mean_module,
             outcome_transform=outcome_transform,
             input_transform=input_transform,
+        )
+        _check_fidelity_range(
+            self._training_values()[0].detach(),
+            iteration_fidelity=iteration_fidelity,
+            data_fidelities=data_fidelities,
+            linear_truncated=linear_truncated,
         )
         self._subset_batch_dict = subset
         self._init_args = dict(

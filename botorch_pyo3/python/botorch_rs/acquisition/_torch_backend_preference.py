@@ -14,6 +14,7 @@ from botorch_rs.acquisition._torch_backend_acquisition import (
     _TensorAcquisition,
 )
 from botorch_rs.exceptions.errors import UnsupportedError
+from botorch_rs.settings import default_sample_shape
 
 
 class TensorPreferenceAcquisition(_TensorAcquisition):
@@ -43,7 +44,7 @@ class TensorPreferenceAcquisition(_TensorAcquisition):
         self.objective = IdentityMCObjective() if objective is None else objective
         self.sampler = values.get("sampler")
         if self._name == "qExpectedUtilityOfBestOption" and self.sampler is None:
-            self.sampler = SobolQMCNormalSampler(sample_shape=torch.Size([512]))
+            self.sampler = SobolQMCNormalSampler(sample_shape=default_sample_shape._resolve((512,)))
         self.set_X_pending(values.get("X_pending"))
         winner = values.get("previous_winner")
         like = self.model.datapoints

@@ -209,8 +209,13 @@ def validate_input_scaling(
     raise_on_fail: bool = False,
     ignore_X_dims: list[int] | None = None,
     check_nans_only: bool = False,
+    ignore_Y_standardization: bool = False,
 ) -> None:
-    """Validate NaNs, nonnegative observation noise and model data scaling."""
+    """Validate NaNs, nonnegative observation noise and model data scaling.
+
+    ``ignore_Y_standardization`` skips the standardization check of
+    ``train_Y``, e.g. for binary targets.
+    """
     if settings.validate_input_scaling.off():
         return
     check_no_nans(train_X)
@@ -221,7 +226,8 @@ def validate_input_scaling(
             raise InputDataError("Input data contains negative variances.")
     if not check_nans_only:
         check_min_max_scaling(train_X, raise_on_fail=raise_on_fail, ignore_dims=ignore_X_dims)
-        check_standardization(train_Y, raise_on_fail=raise_on_fail)
+        if not ignore_Y_standardization:
+            check_standardization(train_Y, raise_on_fail=raise_on_fail)
 
 
 def mod_batch_shape(module: Any, names: list[str], b: int) -> None:

@@ -114,6 +114,7 @@ class TorchPublicInputTransform(_TorchModule):
         source = self.__dict__.get("_source")
         if (
             source is not None
+            and not self.__dict__.get("_loading_state", False)
             and not name.startswith("_")
             and name != "training"
             and hasattr(source, name)
@@ -241,7 +242,13 @@ class TorchPublicInputTransform(_TorchModule):
         super()._save_to_state_dict(destination, prefix, keep_vars)
 
     def _load_from_state_dict(self, *args: Any, **kwargs: Any) -> None:
-        super()._load_from_state_dict(*args, **kwargs)
+        # With assign=True, each entry is set as an attribute. Writing one to
+        # the source would restore the source's old values of the others.
+        self.__dict__["_loading_state"] = True
+        try:
+            super()._load_from_state_dict(*args, **kwargs)
+        finally:
+            self.__dict__.pop("_loading_state")
         self._sync_to_source()
 
     def log_prior(self) -> Tensor:

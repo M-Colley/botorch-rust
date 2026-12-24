@@ -68,7 +68,8 @@ class TorchInfiniteWidthBNNKernel(TorchAlgebraKernel, InfiniteWidthBNNKernel):  
         coincident = (
             (x1 == x2).all(-1, keepdim=True)
             if diag
-            else (x1.unsqueeze(-2) == x2.unsqueeze(-3)).all(-1)
+            # The p=0 distance counts the coordinates that differ.
+            else torch.cdist(x1.detach(), x2.detach(), p=0) == 0
         )
         left, right = self._initialize_var(x1), self._initialize_var(x2)
         for layer in range(self.depth):

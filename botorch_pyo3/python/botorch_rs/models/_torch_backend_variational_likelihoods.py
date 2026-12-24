@@ -27,7 +27,9 @@ def _expected_probit(
         labels = target
     else:
         labels = target * 2 - 1
-    shape = (-1,) + (1,) * mean.ndim
+    # The quadrature dimension precedes all batch dimensions, also those that only
+    # the observations have.
+    shape = (-1,) + (1,) * max(mean.ndim, labels.ndim)
     values = mean + (2 * variance).sqrt() * locations.reshape(shape)
     return (torch.special.log_ndtr(values * labels) * weights.reshape(shape)).sum(0) / math.sqrt(
         math.pi

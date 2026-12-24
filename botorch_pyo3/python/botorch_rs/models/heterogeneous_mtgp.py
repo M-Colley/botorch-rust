@@ -225,10 +225,16 @@ class HeterogeneousMTGP(MultiTaskGP):
     def condition_on_observations(
         self, X: Any, Y: Any, noise: Any = None, **kwargs: Any
     ) -> HeterogeneousMTGP:
-        return cast(
-            HeterogeneousMTGP,
-            super().condition_on_observations(self._target_full_inputs(X), Y, noise, **kwargs),
-        )
+        """Condition on observations of the target task.
+
+        ``X`` has the ``d_target + 1`` columns that ``posterior`` accepts, or the
+        ``full_feature_dim + 1`` columns of the training inputs. If both layouts
+        have the same size, the columns are in the order of ``posterior``.
+        """
+        full_dim = self.full_feature_dim
+        if to_flat(X, "X")[1][-1] != full_dim + 1 or len(self.feature_indices[0]) == full_dim:
+            X = self._target_full_inputs(X)
+        return cast(HeterogeneousMTGP, super().condition_on_observations(X, Y, noise, **kwargs))
 
     def fantasize(
         self, X: Any, sampler: Any, observation_noise: Any = None, **kwargs: Any
