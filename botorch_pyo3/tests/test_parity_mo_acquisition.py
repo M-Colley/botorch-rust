@@ -79,6 +79,7 @@ from botorch_rs.acquisition.multi_objective import utils as rs_utils  # noqa: E4
 from botorch_rs.optim import optimize as rs_optimize  # noqa: E402
 from botorch_rs.utils.multi_objective import hypervolume as rs_hv  # noqa: E402
 from parity_helpers import (  # noqa: E402
+    FIT_TWINS,
     Checker,
     ModelSpec,
     dense_model_list,
@@ -87,6 +88,7 @@ from parity_helpers import (  # noqa: E402
     model_pair,
     perturbed_copy,
     rel_err,
+    twin_inputs,
     values_and_grads,
 )
 
@@ -778,15 +780,23 @@ def test_optimize_acqf_list(pair: tuple) -> None:
         assert shortfall <= 0.05 * max(1.0, abs(float(v_bt[0]))), (label, v_rs, v_bt)
         return
     assert torch.allclose(x_rs, x_bt, atol=1e-4), (label, x_rs, x_bt)
-    # The value of a candidate that coincides with the pending point depends
-    # on how jitter makes the singular joint covariance definite (LAPACK and
-    # botorch_rs decide differently); it is only checked loosely.
     v_rs = torch.as_tensor(v_rs)
     singular = torch.cdist(x_bt[1:], x_bt[:1]).min().item() < 1e-6
     err = rel_err(v_rs, v_bt)
     if singular:
-        CHECK.record("optimize_acqf_list: values at a pending point (jitter-dependent)", err, 0.1)
-        assert err < 0.1, (label, v_rs, v_bt)
+        # A candidate that coincides with the pending point has a singular
+        # joint covariance. Rounding then selects one of a few values of
+        # BoTorch, which differ by more than 0.1: botorch_rs must reproduce
+        # one of BoTorch's values on candidates perturbed at rounding level.
+        acqfs_bt[1].set_X_pending(x_bt[:1])
+        with torch.no_grad():
+            outcomes = [
+                torch.cat([v_bt[:1], bt_eval(acqfs_bt[1], twin_inputs(x_bt[1:], t)).view(1)])
+                for t in range(FIT_TWINS + 1)
+            ]
+        err = min(rel_err(v_rs, outcome) for outcome in outcomes)
+        CHECK.record("optimize_acqf_list: values at a pending point (nearest twin)", err, 1e-5)
+        assert err < 1e-5, (label, v_rs, outcomes)
     else:
         CHECK.record("optimize_acqf_list (qLogNParEGO): values", err, None)
         assert err < 1e-5, (label, v_rs, v_bt)
