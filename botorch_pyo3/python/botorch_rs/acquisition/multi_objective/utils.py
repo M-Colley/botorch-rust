@@ -422,6 +422,13 @@ def sample_optimal_points(
         raise UnsupportedError(
             "sample_optimal_points requires a botorch_rs SingleTaskGP or ModelListGP."
         )
+    if any(
+        isinstance(m, SingleTaskGP) and not hasattr(m, "_rs")
+        for m in getattr(model, "models", [model])
+    ):
+        raise UnsupportedError(
+            "sample_optimal_points does not support models of the Torch backend."
+        )
     if model.num_outputs == 1 and num_points > 1:
         raise UnsupportedError("For single-objective optimization `num_points` should be 1.")
     if isinstance(model, ModelListGP) and len(model.models) != model.num_outputs:

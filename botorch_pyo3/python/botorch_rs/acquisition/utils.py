@@ -499,6 +499,11 @@ def get_optimal_samples(
         raise UnsupportedError(
             "get_optimal_samples requires a botorch_rs SingleTaskGP or ModelListGP."
         )
+    if any(
+        isinstance(m, SingleTaskGP) and not hasattr(m, "_rs")
+        for m in getattr(model, "models", [model])
+    ):
+        raise UnsupportedError("get_optimal_samples does not support models of the Torch backend.")
     if posterior_transform is not None and not isinstance(
         posterior_transform, ScalarizedPosteriorTransform
     ):

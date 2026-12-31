@@ -118,7 +118,7 @@ def _unflat(data: list, shp: tuple) -> Any:
 
 
 def test_registry_and_errors() -> None:
-    assert len(ic.ACQF_INPUT_CONSTRUCTOR_REGISTRY) == 36  # 33 of 8b, 2 of 10b, 1 of 10a
+    assert len(ic.ACQF_INPUT_CONSTRUCTOR_REGISTRY) == 41  # 5 are not in BoTorch
     for cls in ic.ACQF_INPUT_CONSTRUCTOR_REGISTRY:
         assert callable(get_acqf_input_constructor(cls))
 
