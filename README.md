@@ -849,7 +849,9 @@ The acquisition functions are compared with identical Monte-Carlo base samples.
 
 **Optimization.** From identical initial conditions, every `optimize_acqf`
 restart with qLogNEHVI reaches BoTorch's value, and `optimize_acqf_list`
-agrees to 4.7e-14.
+agrees to 4.7e-14. A candidate that equals the pending point has a singular
+joint posterior: rounding selects one of a few values of BoTorch, and
+botorch-rust must reproduce one of them to 1e-5 (observed 2.8e-12).
 
 **Whole loops.** `test_mobo_loop.py` compares qLogNEHVI loops on BraninCurrin
 from the same initial designs. Single runs differ by about 5.7% of the maximum
