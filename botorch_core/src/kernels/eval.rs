@@ -2844,39 +2844,47 @@ fn bnn_pair(
 // LinearTruncatedFidelityKernel
 // ----------------------------------------------------------------------
 
-/// The bias factor of BoTorch's `LinearTruncatedFidelityKernel` for inputs
-/// `x`, `y`: its value, its derivatives with respect to the fidelities of
-/// `x` (zero where the clamp to `[0, 1]` is active, including at the bounds
-/// 0 and 1: scalar bounds have a zero subgradient at equality in torch
-/// ≥ 2.14) and with respect to the power.
+/// `q^p` for `q = 1 + t` with its derivatives with respect to `q` and `p`,
+/// interpolated linearly in `p` between the adjacent integer orders.
+///
+/// The binomial series of `(1 + t)^p` has negative coefficients if `p` is not
+/// an integer, so that `(1 + t)^p` is not a positive semi-definite kernel. A
+/// convex combination of integer orders is. The derivative with respect to
+/// `p` at an integer is the one from the right.
+fn polynomial_kernel(q: f64, p: f64) -> (f64, f64, f64) {
+    let lower = p.floor();
+    let base = q.powf(lower);
+    let factor = 1.0 + (p - lower) * (q - 1.0);
+    let dq = lower * q.powf(lower - 1.0) * factor + (p - lower) * base;
+    (base * factor, dq, base * (q - 1.0))
+}
+
+/// The bias factor of `LinearTruncatedFidelityKernel` for inputs `x`, `y`:
+/// its value, its derivatives with respect to the fidelities of `x` (zero
+/// where the clamp to `[0, 1]` is active, including at the bounds 0 and 1:
+/// scalar bounds have a zero subgradient at equality in torch ≥ 2.14) and
+/// with respect to the power.
 fn ltf_bias(x: &[f64], y: &[f64], fid: &[usize], p: f64) -> (f64, [f64; 2], f64) {
     let clamp = |v: f64| (v.clamp(0.0, 1.0), 0.0 < v && v < 1.0);
     let (a1, in1) = clamp(x[fid[0]]);
     let (b1, _) = clamp(y[fid[0]]);
     let c1 = (1.0 - a1) * (1.0 - b1);
-    let q1 = 1.0 + a1 * b1;
-    let p1 = q1.powf(p);
+    let (p1, dq1, dp1) = polynomial_kernel(1.0 + a1 * b1, p);
     let mut bias = c1 * p1;
-    let mut d1 = -(1.0 - b1) * p1 + c1 * p * q1.powf(p - 1.0) * b1;
+    let mut d1 = -(1.0 - b1) * p1 + c1 * dq1 * b1;
     let mut d2 = 0.0;
-    let mut dp = c1 * p1 * q1.ln();
+    let mut dp = c1 * dp1;
     if fid.len() > 1 {
         let (a2, in2) = clamp(x[fid[1]]);
         let (b2, _) = clamp(y[fid[1]]);
-        let q = 1.0 + (a1 * b1 + a2 * b2);
-        let k2 = q.powf(p);
         let c2 = (1.0 - a2) * (1.0 - b2);
-        let q2 = 1.0 + a2 * b2;
-        let p2 = q2.powf(p);
+        let (k2, dk2, dpk) = polynomial_kernel(1.0 + (a1 * b1 + a2 * b2), p);
+        let (p2, dq2, dp2) = polynomial_kernel(1.0 + a2 * b2, p);
         bias += c2 * p2;
         bias += c2 * c1 * k2;
-        let dk2 = p * q.powf(p - 1.0);
         d1 += c2 * (-(1.0 - b1)) * k2 + c2 * c1 * dk2 * b1;
-        d2 = -(1.0 - b2) * p2
-            + c2 * p * q2.powf(p - 1.0) * b2
-            + (-(1.0 - b2)) * c1 * k2
-            + c2 * c1 * dk2 * b2;
-        dp += c2 * p2 * q2.ln() + c2 * c1 * k2 * q.ln();
+        d2 = -(1.0 - b2) * p2 + c2 * dq2 * b2 + (-(1.0 - b2)) * c1 * k2 + c2 * c1 * dk2 * b2;
+        dp += c2 * dp2 + c2 * c1 * dpk;
         if !in2 {
             d2 = 0.0;
         }
